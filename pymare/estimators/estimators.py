@@ -30,18 +30,6 @@ def _loopable(wrapped, instance, args, kwargs):
         )
 
     param_dicts = []
-    for i in range(n_iter):
-        iter_kwargs = {"X": kwargs["X"]}
-        iter_kwargs["y"] = kwargs["y"][:, i, None]
-        if "v" in kwargs:
-            iter_kwargs["v"] = kwargs["v"][:, i, None]
-
-        if "n" in kwargs:
-            n = kwargs["n"][:, i, None] if kwargs["n"].shape[1] > 1 else kwargs["n"]
-            iter_kwargs["n"] = n
-
-        wrapped(**iter_kwargs)
-        param_dicts.append(instance.params_.copy())
 
     params = {}
     for k in param_dicts[0]:
