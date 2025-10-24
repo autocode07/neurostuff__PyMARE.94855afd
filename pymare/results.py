@@ -36,13 +36,6 @@ class MetaRegressionResults:
         (or a float, for a single dataset). May be omitted by fixed-effects estimators.
     """
 
-    def __init__(self, estimator, dataset, fe_params, fe_cov, tau2=None):
-        self.estimator = estimator
-        self.dataset = dataset
-        self.fe_params = fe_params
-        self.fe_cov = fe_cov
-        self.tau2 = tau2
-
     @property
     @lru_cache(maxsize=1)
     def fe_se(self):
