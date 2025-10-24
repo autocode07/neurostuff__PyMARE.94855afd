@@ -350,7 +350,7 @@ class VarianceBasedLikelihoodEstimator(BaseEstimator):
         return ll_ + 0.5 * np.log(np.linalg.det(F))
 
 
-class SampleSizeBasedLikelihoodEstimator(BaseEstimator):
+class SampleSizeBasedLikelihoodEstimator():
     """Likelihood-based estimator for data with known sample sizes but unknown sampling variances.
 
     Iteratively estimates the between-subject variance tau^2 and fixed effect betas using the
