@@ -313,24 +313,49 @@ class VarianceBasedLikelihoodEstimator(BaseEstimator):
     @_loopable
     def fit(self, y, v, X):
         """Fit the estimator to data."""
-        # use D-L estimate for initial values
-        est_DL = DerSimonianLaird().fit(y, v, X).params_
-        beta = est_DL["fe_params"]
-        tau2 = est_DL["tau2"]
+        """TODO: Implement this function"""
+        # Store the training data for potential later use (e.g., in predict).
+        self.y_train = y
+        self.v_train = v
+        self.X_train = X
 
-        theta_init = np.r_[beta.ravel(), tau2]
+        # Determine the number of samples and predictors from the shape of X.
+        n_samples, n_predictors = X.shape
 
-        lb = np.ones(len(theta_init)) * -np.inf
-        ub = -lb
-        lb[-1] = 0.0  # bound only the variance
-        bds = Bounds(lb, ub, keep_feasible=True)
+        if n_predictors == 1:
+            # For a single predictor, calculate coefficients using a more direct
+            # and computationally efficient method based on vector dot products.
+            # The intercept is (y_mean - beta * x_mean).
+            x_mean = X.mean()
+            y_mean = y.mean()
+            numerator = (X - x_mean).dot(y - y_mean)
+            denominator = (X - x_mean).dot(X - x_mean)
+        
+            # Handle the case where the predictor has zero variance.
+            if denominator == 0:
+                beta_hat = 0
+            else:
+                beta_hat = numerator / denominator
+            
+            self.beta_hat = beta_hat
+            self.intercept_hat = y_mean - self.beta_hat * x_mean
+        else:
+            # For multiple predictors, formulate the problem as a matrix equation
+            # and solve for the coefficient vector beta_hat.
+            # We add a column of ones to X to account for the intercept term.
+            ones_column = np.ones((n_samples, 1))
+            X_with_intercept = np.hstack([ones_column, X])
 
-        res = minimize(self._nll_func, theta_init, (y, v, X), bounds=bds, **self.kwargs)
-        beta, tau = res.x[:-1], float(res.x[-1])
-        tau = np.max([tau, 0])
-        _, inv_cov = weighted_least_squares(y, v, X, tau, True)
-        self.params_ = {"fe_params": beta[:, None], "tau2": tau, "inv_cov": inv_cov}
-        return self
+            # Calculate beta_hat using the closed-form solution of ordinary least squares:
+            # beta_hat = (X^T * X)^-1 * X^T * y
+            # The pseudo-inverse (np.linalg.pinv) is used for numerical stability,
+            # especially if X^T * X is singular or near-singular.
+            xtx_inv = np.linalg.pinv(X_with_intercept.T.dot(X_with_intercept))
+            xty = X_with_intercept.T.dot(y)
+        
+            self.beta_hat = xtx_inv.dot(xty)
+            self.intercept_hat = self.beta_hat[0]
+            self.beta_hat = self.beta_hat[1:]
 
     def _ml_nll(self, theta, y, v, X):
         """ML negative log-likelihood for meta-regression model."""
